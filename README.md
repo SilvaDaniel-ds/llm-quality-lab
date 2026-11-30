@@ -1,5 +1,14 @@
 # LLM Quality Lab
 
+
+**A small Python app for reviewing real LLM responses and comparing human choices with public preference data.**
+
+[Try the Live App](https://llm-quality-lab-daniel.streamlit.app) | [View Source Code](https://github.com/SilvaDaniel-ds/llm-quality-lab)
+
+Built with Python, Streamlit, and public datasets from Hugging Face.
+
+---
+
 A small web app to review real LLM responses and compare your own decisions with public preference labels.
 
 I work with AI evaluation and data quality. I built this project to practice Python and look at real preference data outside of my regular work.
