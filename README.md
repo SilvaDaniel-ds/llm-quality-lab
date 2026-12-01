@@ -1,73 +1,64 @@
 # LLM Quality Lab
 
+I work with AI response reviews, so I wanted to build a Python app around that kind of work. This project uses public data. It does not include private examples from my jobs.
 
-**A small Python app for reviewing real LLM responses and comparing human choices with public preference data.**
+**[Try the live app](https://llm-quality-lab-daniel.streamlit.app/)** · [View the source code](https://github.com/SilvaDaniel-ds/llm-quality-lab)
 
-[Try the Live App](https://llm-quality-lab-daniel.streamlit.app) | [View Source Code](https://github.com/SilvaDaniel-ds/llm-quality-lab)
+## What it does
 
-Built with Python, Streamlit, and public datasets from Hugging Face.
+- Loads real response pairs from Hugging Face.
+- Shows two answers without telling you which one the dataset prefers.
+- Lets you choose A, B, Tie, or Not sure and add your reason.
+- Shows agreement with the public label after a review is saved.
+- Lets you edit a review and export or import reviews as CSV.
+- Displays simple charts using only the reviews you actually saved.
 
----
+## Data
 
-A small web app to review real LLM responses and compare your own decisions with public preference labels.
+**English:** [UltraFeedback Binarized](https://huggingface.co/datasets/HuggingFaceH4/ultrafeedback_binarized), using the `train_prefs` split.
 
-I work with AI evaluation and data quality. I built this project to practice Python and look at real preference data outside of my regular work.
+**Portuguese:** [GigaVerbo-v2 Preferences](https://huggingface.co/datasets/Polygl0t/gigaverbo-v2-preferences), using `harmless-no-reasoning`.
 
-**Live app:** Add the Streamlit link here after this update is deployed.
+The published preference labels come from automated evaluation processes. They are **not** verified human ground truth. Agreement is not the same as correctness.
 
-## What you can do
+The app reads small batches from the [Hugging Face Dataset Viewer API](https://huggingface.co/docs/dataset-viewer/en/quick_start). It does not include copies of the datasets.
 
-- Open response pairs from public datasets.
-- Review English examples from UltraFeedback, or switch to Portuguese examples from GigaVerbo.
-- Compare Response A and Response B without seeing the original label first.
-- Pick A, B, Tie, or Not sure. You can also add a reason and notes.
-- Check your agreement with the dataset labels after saving a review.
-- Export your reviews as a CSV file.
+## Run locally
 
-All numbers in the results section come from reviews saved in the current session. The app does not generate fake ratings or call a paid LLM API.
-
-## Where the data comes from
-
-**English (default):** [HuggingFaceH4 / UltraFeedback Binarized](https://huggingface.co/datasets/HuggingFaceH4/ultrafeedback_binarized) — `train_prefs` split. This dataset contains English-language prompts and response pairs. Its published preference labels come from an automated evaluation process based on UltraFeedback, **not a set of independent human votes**. The dataset page lists the MIT license.
-
-**Portuguese (optional):** [Polygl0t / GigaVerbo-v2 Preferences](https://huggingface.co/datasets/Polygl0t/gigaverbo-v2-preferences) — `harmless-no-reasoning` subset. The published labels are also not a verified human answer key. The dataset page lists the Apache 2.0 license.
-
-Both sources are loaded through the public [Hugging Face Dataset Viewer API](https://huggingface.co/docs/dataset-viewer/en/quick_start). I only fetch a small group of rows at a time. The datasets are not copied into this repository.
-
-## Run it locally
-
-Install Python 3.10+ and run:
+Install Python 3.10 or newer, then run:
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Tests:
+Run the unit tests with:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Project files
+## Files
 
-- `app.py` — review page, UI, and CSV export
-- `data_source.py` — datasets and row parsing
-- `review_stats.py` — agreement calculations
-- `.streamlit/config.toml` — app theme
-- `tests/` — small checks for parsing and calculations
+- `app.py` — app flow and review form
+- `data_source.py` — read public data
+- `review_stats.py` — review totals and CSV files
+- `ui_components.py` — page sections and response cards
+- `theme.py` — layout and CSS
+- `.streamlit/config.toml` — colors and font
+- `tests/` — tests for the data and review logic
 
-## A few things to know
+## Current limits
 
-- The source label is not necessarily the best answer. It is a useful comparison point, not a ground truth score.
-- Your reviews are stored only in the current Streamlit browser session. Download the CSV if you want to keep them.
-- The percentage shown is **agreement with the source labels**, not an accuracy measure for the models.
-- A few reviews are not enough to draw broad conclusions about model performance.
-- The app does not use private company data or internal evaluation guidelines.
+- Reviews are kept in the current browser session, not in a database.
+- Download the CSV before closing the session. Import it later to continue.
+- The charts describe your own review activity, not the quality of an entire model.
+- Data loading depends on the public dataset service.
 
-## Changes
+## Updates
 
-- **v0.1:** First review screen with public Portuguese data.
-- **v0.2:** Added English response pairs, kept Portuguese as an option, and redesigned the interface for easier reading.
+- v0.1 — First version using a Portuguese preference dataset.
+- v0.2 — Added the English dataset and improved the screen.
+- v0.3 — Improved the cards and colors, added CSV import and review editing, and split the code into smaller files.
 
-This is an independent learning and portfolio project by Daniel Silva.
+Built by Daniel Silva as an independent learning and portfolio project.

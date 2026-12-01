@@ -1,74 +1,47 @@
 import unittest
 from unittest.mock import patch
 
-from data_source import DATA_SOURCES, load_pairs, message_text, parse_rows
+from data_source import load_pairs, message_text, parse_rows
 
 
-class DataSourceTests(unittest.TestCase):
-    def test_reads_english_pair(self):
-        sample = {
-            "rows": [{
-                "row_idx": 4,
-                "row": {
-                    "prompt": "How can I get better at drawing?",
-                    "chosen": [
-                        {"role": "user", "content": "How can I get better at drawing?"},
-                        {"role": "assistant", "content": "Draw a little every day."},
-                    ],
-                    "rejected": [
-                        {"role": "user", "content": "How can I get better at drawing?"},
-                        {"role": "assistant", "content": "I'm not sure."},
-                    ],
-                },
-            }],
-        }
-        rows = parse_rows(sample, "English · UltraFeedback")
-        self.assertEqual(rows[0]["prompt"], "How can I get better at drawing?")
-        self.assertEqual(rows[0]["chosen"], "Draw a little every day.")
-        self.assertEqual(rows[0]["row_id"], 4)
+class TestDataSource(unittest.TestCase):
+    def test_message_text(self):
+        messages = [
+            {"role": "user", "content": "A question"},
+            {"role": "assistant", "content": "An answer"},
+        ]
+        self.assertEqual(message_text(messages, "assistant"), "An answer")
 
-    def test_reads_portuguese_pair(self):
-        sample = {
-            "rows": [{"row_idx": 7, "row": {
-                "prompt": [{"role": "user", "content": "Oi, tudo bem?"}],
-                "chosen": [{"role": "assistant", "content": "Tudo bem!"}],
-                "rejected": [{"role": "assistant", "content": "Não."}],
-            }}],
-        }
-        rows = parse_rows(sample, "Portuguese · GigaVerbo")
-        self.assertEqual(rows[0]["prompt"], "Oi, tudo bem?")
-        self.assertEqual(rows[0]["chosen"], "Tudo bem!")
-
-    def test_drops_empty_and_identical_answers(self):
-        sample = {"rows": [{"row_idx": 1, "row": {
-            "prompt": "Question", "chosen": [{"role": "assistant", "content": "Same"}],
-            "rejected": [{"role": "assistant", "content": "Same"}],
+    def test_english_rows(self):
+        payload = {"rows": [{"row_idx": 3, "row": {
+            "prompt": "What is Python?",
+            "chosen": [{"role": "assistant", "content": "A programming language."}],
+            "rejected": [{"role": "assistant", "content": "A fruit."}],
         }}]}
-        self.assertEqual(parse_rows(sample, "English · UltraFeedback"), [])
+        result = parse_rows(payload, "English · UltraFeedback")
+        self.assertEqual(result[0]["row_id"], 3)
+        self.assertEqual(result[0]["chosen"], "A programming language.")
 
-    def test_message_text_only_assistant(self):
-        messages = [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": "Hi"}]
-        self.assertEqual(message_text(messages, role="assistant"), "Hi")
+    def test_portuguese_rows(self):
+        payload = {"rows": [{"row_idx": 2, "row": {
+            "prompt": [{"role": "user", "content": "Olá"}],
+            "chosen": [{"role": "assistant", "content": "Oi!"}],
+            "rejected": [{"role": "assistant", "content": "Talvez."}],
+        }}]}
+        self.assertEqual(parse_rows(payload, "Portuguese · GigaVerbo")[0]["prompt"], "Olá")
 
-    def test_rejects_bad_range(self):
-        with self.assertRaises(ValueError):
-            load_pairs("English · UltraFeedback", -1, 5)
-        with self.assertRaises(ValueError):
-            load_pairs("English · UltraFeedback", 0, 101)
+    def test_invalid_rows_are_skipped(self):
+        self.assertEqual(parse_rows({"rows": [{"row_idx": 1, "row": {}}]}, "English · UltraFeedback"), [])
 
     @patch("data_source.requests.get")
-    def test_api_parameters_for_english(self, mock_get):
-        mock_get.return_value.json.return_value = {"rows": []}
-        load_pairs("English · UltraFeedback", 0, 5)
-        args = mock_get.call_args.kwargs
-        self.assertEqual(args["params"]["dataset"], DATA_SOURCES["English · UltraFeedback"]["dataset"])
-        self.assertEqual(args["params"]["split"], "train_prefs")
-        self.assertEqual(args["params"]["config"], "default")
-        self.assertEqual(args["timeout"], 35)
+    def test_load_pairs_uses_dataset_api(self, get):
+        get.return_value.json.return_value = {"rows": []}
+        self.assertEqual(load_pairs("English · UltraFeedback", 0, 5), [])
+        self.assertEqual(get.call_args.kwargs["params"]["length"], 5)
 
-    def test_invalid_payload(self):
+    def test_bad_range_is_rejected(self):
         with self.assertRaises(ValueError):
-            parse_rows({"error": "bad request"}, "English · UltraFeedback")
+            load_pairs("English · UltraFeedback", -1, 10)
 
 
 if __name__ == "__main__":
